@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0a0a1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="素材時給">
+<title>素材時給カリキュレーター</title>
+<link rel="manifest" id="manifest-link">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:    #0a0a1a;
+  --bg2:   #12122a;
+  --bg3:   #0d0d22;
+  --bdr:   #3a3a6a;
+  --bd2:   #2a2a4a;
+  --gold:  #f0c040;
+  --gd2:   #c09020;
+  --blue:  #7070ff;
+  --green: #40d080;
+  --red:   #d04040;
+  --org:   #ff8844;
+  --txt:   #e8e0c8;
+  --txt2:  #8888cc;
+  --txt3:  #aaaaaa;
+  --fnt:   'Press Start 2P', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);font-family:var(--fnt);color:var(--txt);overscroll-behavior:none}
+
+#app{display:flex;flex-direction:column;height:100dvh;max-width:480px;margin:0 auto}
+.scan{pointer-events:none;position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.07) 2px,rgba(0,0,0,.07) 4px);z-index:999}
+
+/* Header */
+.hdr{background:var(--bg2);border-bottom:3px solid var(--gold);padding:10px 14px;display:flex;align-items:center;gap:10px;flex-shrink:0}
+.hdr-icon{font-size:18px}
+.hdr-t{font-size:8px;color:var(--gold);line-height:1.7}
+.hdr-t small{display:block;font-size:5px;color:var(--txt2);margin-top:1px}
+
+/* Tabs */
+.tabs{display:flex;background:var(--bg2);border-bottom:2px solid var(--bdr);flex-shrink:0}
+.tab{flex:1;background:none;border:none;color:var(--txt2);font-family:var(--fnt);font-size:6px;padding:9px 4px;cursor:pointer;border-bottom:3px solid transparent;transition:all .15s}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+
+/* Scroll */
+.scroll{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:12px}
+
+/* Card */
+.card{background:var(--bg2);border:2px solid var(--bdr);padding:12px;margin-bottom:12px}
+.card-t{font-size:7px;color:var(--blue);padding-bottom:8px;margin-bottom:10px;border-bottom:2px solid var(--bdr)}
+
+/* Inputs */
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.fl{display:flex;flex-direction:column;gap:5px}
+.lbl{font-size:6px;color:var(--txt2)}
+.lbl.opt{color:var(--bdr)}
+.lbl.opt::after{content:' (任意)';font-size:5px}
+
+input.px{background:var(--bg3);border:2px solid var(--bdr);color:var(--txt);font-family:var(--fnt);font-size:9px;padding:8px;width:100%;outline:none;transition:border-color .15s}
+input.px:focus{border-color:var(--gold)}
+input.px::placeholder{color:var(--bd2);font-size:7px}
+
+/* Elapsed */
+.elapsed{background:var(--bg3);border:2px solid var(--gold);padding:10px;text-align:center;margin-top:10px;font-size:14px;color:var(--gold);letter-spacing:2px}
+.elapsed small{display:block;font-size:6px;color:var(--txt2);margin-top:4px}
+
+/* Items table */
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{background:#1e1e3a;color:var(--blue);padding:7px 5px;font-size:6px;border-bottom:2px solid var(--bdr);text-align:left}
+.tbl th:nth-child(2),.tbl th:nth-child(3),.tbl th:nth-child(4){text-align:right}
+.tbl td{padding:5px 4px;border-bottom:1px solid #1e1e3a;vertical-align:middle}
+
+input.nm{background:transparent;border:none;border-bottom:1px solid var(--bdr);color:var(--txt);font-family:var(--fnt);font-size:6px;padding:3px 2px;width:72px;outline:none}
+input.nm:focus{border-bottom-color:var(--gold)}
+input.qt{background:var(--bg3);border:1px solid var(--bd2);color:var(--txt);font-family:var(--fnt);font-size:7px;padding:5px 4px;width:78px;text-align:right;outline:none;display:block}
+input.qt:focus{border-color:var(--gold)}
+
+.dp{font-size:7px;text-align:right}
+.dp.pos{color:var(--green)}
+.dp.neg{color:var(--red)}
+.dp.zer{color:var(--txt2)}
+
+.del{background:none;border:none;color:var(--red);font-family:var(--fnt);font-size:10px;cursor:pointer;padding:0 3px;display:block;margin:3px auto 0}
+
+.add-btn{background:var(--bg2);border:2px dashed var(--bdr);color:var(--blue);font-family:var(--fnt);font-size:6px;padding:9px;cursor:pointer;width:100%;margin-top:8px;transition:border-color .15s}
+.add-btn:hover{border-color:var(--blue)}
+
+/* Calc button */
+.calc{background:var(--gold);border:3px solid var(--gd2);color:#0a0a1a;font-family:var(--fnt);font-size:9px;padding:14px;cursor:pointer;width:100%;box-shadow:3px 3px 0 var(--gd2);transition:all .1s;letter-spacing:1px;margin-bottom:12px}
+.calc:active{transform:translate(3px,3px);box-shadow:none}
+
+/* Result */
+.res-card{background:var(--bg2);border:2px solid var(--green);padding:12px;margin-bottom:12px;box-shadow:0 0 14px #40d08028}
+.res-t{font-size:7px;color:var(--green);padding-bottom:8px;margin-bottom:8px;border-bottom:2px solid #40d08040}
+.srow{display:flex;justify-content:space-between;font-size:7px;padding:5px 0;border-bottom:1px solid #1e1e3a}
+.sl{color:var(--txt2)}.sv{color:var(--gold)}
+
+.ri{background:var(--bg3);border:1px solid var(--bd2);padding:9px 10px;margin-top:7px;display:flex;align-items:center;gap:8px}
+.ri-name{font-size:6px;color:var(--txt);margin-bottom:5px}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{font-size:6px;padding:2px 6px;border:1px solid}
+.c-d{border-color:var(--green);color:var(--green)}
+.c-m{border-color:var(--gold);color:var(--gold)}
+.c-h{border-color:var(--org);color:var(--org)}
+
+/* History */
+.hc{background:var(--bg3);border:1px solid var(--bd2);padding:9px;margin-bottom:8px}
+.hh{display:flex;justify-content:space-between;align-items:flex-start;font-size:6px;color:var(--blue);margin-bottom:4px;gap:4px}
+.hh-meta{display:flex;flex-direction:column;gap:3px}
+.hh-time{color:var(--gold)}
+.hh-map{color:var(--txt3);font-size:5px}
+.hh-pets{color:var(--txt3);font-size:5px}
+.hchips{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px}
+.hchip{font-size:5px;padding:2px 4px;border:1px solid var(--bdr);color:var(--txt3)}
+.delbtn{background:none;border:none;color:var(--red);font-family:var(--fnt);font-size:9px;cursor:pointer;padding:2px 4px;flex-shrink:0}
+.clrbtn{background:none;border:1px solid var(--red);color:var(--red);font-family:var(--fnt);font-size:6px;padding:7px;cursor:pointer;width:100%;margin-top:4px}
+.empty{text-align:center;font-size:6px;color:var(--bdr);padding:30px;line-height:2.5}
+.blink{animation:blink 1s step-end infinite}
+@keyframes blink{50%{opacity:0}}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--green);color:#0a0a1a;font-family:var(--fnt);font-size:7px;padding:10px 16px;border:2px solid #20a060;box-shadow:3px 3px 0 #20a060;opacity:0;transition:opacity .3s;white-space:nowrap;z-index:9999;pointer-events:none}
+.toast.show{opacity:1}
+.toast.err{background:var(--red);border-color:#a02020;box-shadow:3px 3px 0 #a02020}
+</style>
+</head>
+<body>
+<div class="scan"></div>
+<div id="app">
+
+  <div class="hdr">
+    <span class="hdr-icon">⚔️</span>
+    <div class="hdr-t">
+      素材時給カリキュレーター
+      <small>FARMING RATE CALCULATOR v3.0</small>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('input')" id="tab-input">📊 計算</button>
+    <button class="tab" onclick="switchTab('history')" id="tab-history">📜 履歴</button>
+  </div>
+
+  <div class="scroll" id="scroll">
+
+    <!-- ══ INPUT ══ -->
+    <div id="pane-input">
+
+      <!-- 時間 -->
+      <div class="card">
+        <div class="card-t">⏱ 計測時間</div>
+        <div class="row2">
+          <div class="fl">
+            <span class="lbl">▶ 開始時刻</span>
+            <input class="px" id="tb" placeholder="2:36" oninput="onTimeChange()">
+          </div>
+          <div class="fl">
+            <span class="lbl">⏹ 終了時刻</span>
+            <input class="px" id="ta" placeholder="2:37" oninput="onTimeChange()">
+          </div>
+        </div>
+        <div id="ebox" class="elapsed" style="display:none">
+          <span id="etxt"></span>
+          <small>経過時間</small>
+        </div>
+      </div>
+
+      <!-- マップ・ペット -->
+      <div class="card">
+        <div class="card-t">🗺 計測情報 <span style="font-size:5px;color:var(--bdr)">(任意)</span></div>
+        <div class="fl" style="margin-bottom:10px">
+          <span class="lbl opt">計測マップ名</span>
+          <input class="px" id="map-name" placeholder="例: スリッジ洞窟" oninput="save()">
+        </div>
+        <div class="row3">
+          <div class="fl">
+            <span class="lbl opt">ペット①</span>
+            <input class="px" id="pet1" placeholder="名前" oninput="save()">
+          </div>
+          <div class="fl">
+            <span class="lbl opt">ペット②</span>
+            <input class="px" id="pet2" placeholder="名前" oninput="save()">
+          </div>
+          <div class="fl">
+            <span class="lbl opt">ペット③</span>
+            <input class="px" id="pet3" placeholder="名前" oninput="save()">
+          </div>
+        </div>
+      </div>
+
+      <!-- 素材 -->
+      <div class="card">
+        <div class="card-t">🎒 素材リスト</div>
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th>素材名</th>
+              <th style="text-align:right">計測前</th>
+              <th style="text-align:right">計測後</th>
+              <th style="text-align:right">差分</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+        <button class="add-btn" onclick="addItem()">＋ 素材を追加</button>
+      </div>
+
+      <button class="calc" onclick="calculate()">⚡ 時給を計算する</button>
+
+      <div id="result"></div>
+
+    </div><!-- /pane-input -->
+
+    <!-- ══ HISTORY ══ -->
+    <div id="pane-history" style="display:none">
+      <div class="card" style="padding-bottom:8px">
+        <div class="card-t">📜 計算履歴</div>
+        <div id="hlist"></div>
+      </div>
+    </div>
+
+  </div><!-- /scroll -->
+</div><!-- /app -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── state ──────────────────────────────────
+let items   = [];
+let history = [];
+let nid     = 1;
+
+// ── storage ────────────────────────────────
+function save() {
+  try {
+    localStorage.setItem('fc3_items',   JSON.stringify(items));
+    localStorage.setItem('fc3_history', JSON.stringify(history));
+    localStorage.setItem('fc3_tb',   V('tb'));
+    localStorage.setItem('fc3_ta',   V('ta'));
+    localStorage.setItem('fc3_map',  V('map-name'));
+    localStorage.setItem('fc3_pet1', V('pet1'));
+    localStorage.setItem('fc3_pet2', V('pet2'));
+    localStorage.setItem('fc3_pet3', V('pet3'));
+    localStorage.setItem('fc3_nid',  String(nid));
+  } catch(e) {}
+}
+
+function loadAll() {
+  const g = k => localStorage.getItem(k) || '';
+  try {
+    const si = g('fc3_items'), sh = g('fc3_history'), ni = g('fc3_nid');
+    if (si) items   = JSON.parse(si);
+    if (sh) history = JSON.parse(sh);
+    if (ni) nid     = parseInt(ni)||1;
+  } catch(e) {}
+  set('tb',       g('fc3_tb'));
+  set('ta',       g('fc3_ta'));
+  set('map-name', g('fc3_map'));
+  set('pet1',     g('fc3_pet1'));
+  set('pet2',     g('fc3_pet2'));
+  set('pet3',     g('fc3_pet3'));
+  if (!items.length) {
+    items = [
+      {id:nid++,name:'素材1',before:'',after:''},
+      {id:nid++,name:'素材2',before:'',after:''},
+      {id:nid++,name:'素材3',before:'',after:''},
+    ];
+  }
+}
+
+// ── helpers ────────────────────────────────
+const $ = id => document.getElementById(id);
+const V = id => $( id)?.value || '';
+const set = (id, v) => { if ($(id)) $(id).value = v; };
+
+function esc(s) {
+  return String(s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function parseTime(s) {
+  if (!s) return null;
+  s = s.trim();
+  const m = s.match(/^(\d{1,2}):(\d{2})$/);
+  if (m) return +m[1]*60 + +m[2];
+  const n = parseFloat(s);
+  return isNaN(n) ? null : n;
+}
+
+function getElapsed() {
+  const tb = parseTime(V('tb')), ta = parseTime(V('ta'));
+  if (tb===null || ta===null) return null;
+  let e = ta - tb;
+  if (e <= 0) e += 24*60;
+  return e || null;
+}
+
+function parseQty(s) {
+  return parseInt(String(s).replace(/,/g,'')) || 0;
+}
+
+function fmt(n) {
+  if (n === 0) return '0';
+  if (Math.abs(n) < 1) return (n>0?'+':'')+n.toFixed(2);
+  return (n>0?'+':'')+Math.round(n).toLocaleString();
+}
+
+// ── tab ────────────────────────────────────
+function switchTab(t) {
+  $('pane-input').style.display   = t==='input'   ? '' : 'none';
+  $('pane-history').style.display = t==='history' ? '' : 'none';
+  $('tab-input').className   = 'tab'+(t==='input'   ?' active':'');
+  $('tab-history').className = 'tab'+(t==='history' ?' active':'');
+  if (t==='history') renderHistory();
+  $('scroll').scrollTop = 0;
+}
+
+// ── time ───────────────────────────────────
+function onTimeChange() {
+  const el = getElapsed();
+  const box = $('ebox');
+  if (el) {
+    const h = Math.floor(el/60), m = el%60;
+    $('etxt').textContent = (h>0 ? h+'時間 ':'')+m+'分';
+    box.style.display = '';
+  } else {
+    box.style.display = 'none';
+  }
+  save();
+}
+
+// ── items ──────────────────────────────────
+function addItem() {
+  items.push({id:nid++, name:'素材'+nid, before:'', after:''});
+  renderItems();
+  save();
+}
+
+function removeItem(id) {
+  items = items.filter(i=>i.id!==id);
+  renderItems(); save();
+}
+
+function updateItem(id, field, val) {
+  const it = items.find(i=>i.id===id);
+  if (it) it[field] = val;
+  refreshDiff(id);
+  save();
+}
+
+function refreshDiff(id) {
+  const it = items.find(i=>i.id===id);
+  const cell = $('diff-'+id);
+  if (!it || !cell) return;
+  if (it.before==='' || it.after==='') {
+    cell.className='dp zer'; cell.textContent='-'; return;
+  }
+  const d = parseQty(it.after) - parseQty(it.before);
+  cell.className = 'dp '+(d>0?'pos':d<0?'neg':'zer');
+  cell.textContent = d===0 ? '±0' : (d>0?'+':'')+d.toLocaleString();
+}
+
+function renderItems() {
+  const tb = $('tbody');
+  tb.innerHTML = '';
+  items.forEach(it => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>
+        <input class="nm" value="${esc(it.name)}"
+          onchange="updateItem(${it.id},'name',this.value)">
+      </td>
+      <td>
+        <input class="qt" type="text" inputmode="numeric"
+          value="${esc(it.before)}" placeholder="0"
+          onchange="updateItem(${it.id},'before',this.value)">
+      </td>
+      <td>
+        <input class="qt" type="text" inputmode="numeric"
+          value="${esc(it.after)}" placeholder="0"
+          onchange="updateItem(${it.id},'after',this.value)">
+      </td>
+      <td>
+        <div class="dp zer" id="diff-${it.id}">-</div>
+        <button class="del" onclick="removeItem(${it.id})">✕</button>
+      </td>
+    `;
+    tb.appendChild(tr);
+    refreshDiff(it.id);
+  });
+}
+
+// ── calculate ──────────────────────────────
+function calculate() {
+  const el = getElapsed();
+  if (!el) { toast('⚠ 時間を入力してください', true); return; }
+
+  const changed = items
+    .filter(i => i.before!=='' && i.after!=='')
+    .map(i => {
+      const diff = parseQty(i.after) - parseQty(i.before);
+      return { name:i.name, diff, perMin:diff/el, perHour:diff/el*60 };
+    })
+    .filter(i => i.diff !== 0);
+
+  const mapName = V('map-name');
+  const pets    = [V('pet1'),V('pet2'),V('pet3')].filter(p=>p.trim()!=='');
+
+  const res = {
+    id: Date.now(),
+    timestamp: new Date().toLocaleString('ja-JP'),
+    elapsedMin: el,
+    mapName,
+    pets,
+    items: changed
+  };
+
+  renderResult(res);
+
+  if (changed.length > 0) {
+    history.unshift(res);
+    if (history.length > 50) history.pop();
+    save();
+    toast('✔ 計算完了！履歴に保存しました');
+    updateHistTab();
+  } else {
+    toast('⚠ 変化した素材がありません', true);
+  }
+
+  $('scroll').scrollTop = 99999;
+}
+
+function renderResult(res) {
+  const area = $('result');
+  if (!res || !res.items.length) { area.innerHTML=''; return; }
+
+  const mapLine = res.mapName
+    ? `<div class="srow"><span class="sl">🗺 マップ</span><span class="sv">${esc(res.mapName)}</span></div>`
+    : '';
+  const petLine = res.pets?.length
+    ? `<div class="srow"><span class="sl">🐾 ペット</span><span class="sv" style="font-size:6px">${res.pets.map(esc).join(' / ')}</span></div>`
+    : '';
+
+  let html = `
+    <div class="res-card">
+      <div class="res-t">📈 計算結果</div>
+      <div class="srow"><span class="sl">⏱ 計測時間</span><span class="sv">${res.elapsedMin}分</span></div>
+      ${mapLine}${petLine}
+      <div class="srow"><span class="sl">🎒 変動素材</span><span class="sv">${res.items.length}種類</span></div>
+  `;
+
+  res.items.forEach(it => {
+    html += `
+      <div class="ri">
+        <div style="flex:1">
+          <div class="ri-name">${esc(it.name)}</div>
+          <div class="chips">
+            <span class="chip c-d">差分 ${fmt(it.diff)}</span>
+            <span class="chip c-m">/分 ${fmt(it.perMin)}</span>
+            <span class="chip c-h">/時 ${fmt(it.perHour)}</span>
+          </div>
+        </div>
+      </div>
+    `;
+  });
+
+  html += '</div>';
+  area.innerHTML = html;
+}
+
+// ── history ────────────────────────────────
+function renderHistory() {
+  const list = $('hlist');
+  if (!history.length) {
+    list.innerHTML = `<div class="empty">履歴がありません<br><span class="blink">_</span></div>`;
+    return;
+  }
+  let html = '';
+  history.forEach(h => {
+    const mapStr  = h.mapName ? `🗺 ${esc(h.mapName)}` : '';
+    const petStr  = h.pets?.length ? `🐾 ${h.pets.map(esc).join(' / ')}` : '';
+    const chips   = h.items.map(i =>
+      `<span class="hchip">${esc(i.name)}: /時${fmt(i.perHour)}</span>`
+    ).join('');
+    html += `
+      <div class="hc">
+        <div class="hh">
+          <div class="hh-meta">
+            <span>${esc(h.timestamp)}</span>
+            <span class="hh-time">${h.elapsedMin}分間</span>
+            ${mapStr ? `<span class="hh-map">${mapStr}</span>` : ''}
+            ${petStr ? `<span class="hh-pets">${petStr}</span>` : ''}
+          </div>
+          <button class="delbtn" onclick="delHist(${h.id})">✕</button>
+        </div>
+        <div class="hchips">${chips}</div>
+      </div>
+    `;
+  });
+  html += `<button class="clrbtn" onclick="clearHist()">🗑 履歴をすべて削除</button>`;
+  list.innerHTML = html;
+}
+
+function delHist(id) {
+  history = history.filter(h=>h.id!==id);
+  save(); renderHistory(); updateHistTab();
+}
+
+function clearHist() {
+  if (!confirm('履歴を全て削除しますか？')) return;
+  history=[]; save(); renderHistory(); updateHistTab();
+}
+
+function updateHistTab() {
+  $('tab-history').textContent = `📜 履歴${history.length?` (${history.length})`:''}`;
+}
+
+// ── toast ──────────────────────────────────
+let tt;
+function toast(msg, err=false) {
+  const t = $('toast');
+  t.textContent=msg;
+  t.className='toast show'+(err?' err':'');
+  clearTimeout(tt);
+  tt = setTimeout(()=>t.classList.remove('show'), 2800);
+}
+
+// ── PWA ────────────────────────────────────
+const mf = {name:'素材時給カリキュレーター',short_name:'素材時給',start_url:'.',display:'standalone',background_color:'#0a0a1a',theme_color:'#0a0a1a',icons:[{src:'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="%230a0a1a"/><text y="75" font-size="75" x="10">⚔️</text></svg>',sizes:'192x192',type:'image/svg+xml'}]};
+$('manifest-link').href = URL.createObjectURL(new Blob([JSON.stringify(mf)],{type:'application/json'}));
+
+if ('serviceWorker' in navigator) {
+  const sw=`const C='fc3-v1';self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['.'])));self.skipWaiting()});self.addEventListener('activate',e=>e.waitUntil(clients.claim()));self.addEventListener('fetch',e=>{e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).catch(()=>caches.match('.'))))});`;
+  navigator.serviceWorker.register(URL.createObjectURL(new Blob([sw],{type:'application/javascript'}))).catch(()=>{});
+}
+
+// ── init ───────────────────────────────────
+loadAll();
+renderItems();
+onTimeChange();
+updateHistTab();
+</script>
+</body>
+</html>
